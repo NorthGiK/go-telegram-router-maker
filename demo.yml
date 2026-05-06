@@ -1,17 +1,18 @@
-# This file is both an example and the current schema contract.
-# The generator reads it, validates references, and creates Go files under
-# project.output_dir.
+# Demo configuration for routesmaker.
+# This file is a template for bot developers: copy it, replace imports and
+# package names with your project values, then add your own routes.
+
 project:
   # Go package name for generated files.
   package: handlers
-  # Directory where register.go and route files will be written.
+  # Where register.go and per-route files will be written.
   output_dir: src/telegram/handlers
-  # Prefix used for Telegram callback_data values: route:<name>:...
-  # Keep it short: callback_data is limited to 64 bytes by Telegram.
-  # ':' is reserved as the separator between prefix, route name, and payload.
+  # Prefix used in callback_data. Keep it short: Telegram limits callback_data
+  # to 64 bytes, and this generator uses ":" as a separator.
   callback_prefix: route
 
-# Developer-owned handlers. Every function must match bot.HandlerFunc:
+# Developer-owned handlers called by generated code.
+# Every function must match:
 # func(ctx context.Context, b *bot.Bot, update *models.Update)
 handler_refs:
   main:
@@ -27,14 +28,14 @@ handler_refs:
     import: github.com/example/shopbot/src/telegram/routers/shop
     func: Page
 
-# Routes describe generated Telegram command/callback handlers and inline
-# keyboard navigation.
+# Routes describe screens, navigation, and Telegram commands.
 routes:
   main:
+    # Route handler called before the generated message and keyboard.
     handler: main
     message: Main menu
-    # Registers /start. Telegram bot commands are 1-32 lowercase characters,
-    # digits, or underscores; write them here without the leading slash.
+    # Registers /start.
+    # Write commands without the leading slash.
     entry:
       command: start
     buttons:
@@ -42,12 +43,12 @@ routes:
         to: shop
       - text: Admin
         to: admin
+        # These values are passed to Router.Authorizer.
         requires: [ADMIN]
 
   admin:
     handler: admin
     message: Admin panel
-    # Values are passed to generated Router.Authorizer.
     requires: [ADMIN]
     back_to: main
 
@@ -55,7 +56,7 @@ routes:
     handler: shop
     message: Shop
     back_to: main
-    # Adds Previous/Page/Next buttons and calls handler_refs.shop_page.
+    # Adds Previous / Page / Next buttons and calls handler_refs.shop_page.
     pagination:
       handler: shop_page
       first_page: 1
