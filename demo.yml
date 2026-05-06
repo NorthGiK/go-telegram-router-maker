@@ -1,0 +1,58 @@
+# This file is both an example and the current schema contract.
+# The generator reads it, validates references, and creates Go files under
+# project.output_dir.
+project:
+  # Go package name for generated files.
+  package: handlers
+  # Directory where register.go and route files will be written.
+  output_dir: src/telegram/handlers
+  # Prefix used for Telegram callback_data values: route:<name>:...
+  callback_prefix: route
+
+# Developer-owned handlers. Every function must match bot.HandlerFunc:
+# func(ctx context.Context, b *bot.Bot, update *models.Update)
+handler_refs:
+  main:
+    import: github.com/example/shopbot/src/telegram/routers/main
+    func: Main
+  admin:
+    import: github.com/example/shopbot/src/telegram/routers/admin
+    func: Admin
+  shop:
+    import: github.com/example/shopbot/src/telegram/routers/shop
+    func: Shop
+  shop_page:
+    import: github.com/example/shopbot/src/telegram/routers/shop
+    func: Page
+
+# Routes describe generated Telegram command/callback handlers and inline
+# keyboard navigation.
+routes:
+  main:
+    handler: main
+    message: Main menu
+    # Registers /start.
+    entry:
+      command: start
+    buttons:
+      - text: Shop
+        to: shop
+      - text: Admin
+        to: admin
+        requires: [ADMIN]
+
+  admin:
+    handler: admin
+    message: Admin panel
+    # Values are passed to generated Router.Authorizer.
+    requires: [ADMIN]
+    back_to: main
+
+  shop:
+    handler: shop
+    message: Shop
+    back_to: main
+    # Adds Previous/Page/Next buttons and calls handler_refs.shop_page.
+    pagination:
+      handler: shop_page
+      first_page: 1
