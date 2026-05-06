@@ -8,6 +8,9 @@ import (
 )
 
 var routeNamePattern = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
+var commandPattern = regexp.MustCompile(`^[a-z0-9_]{1,32}$`)
+
+const maxCallbackDataLen = 64
 
 // Validate checks that the config is complete and references only known routes
 // and handler refs. It does not inspect external Go packages on disk.
@@ -26,6 +29,9 @@ func (cfg *Config) Validate() error {
 	}
 	if cfg.Project.CallbackPrefix == "" {
 		return fmt.Errorf("project.callback_prefix is required")
+	}
+	if strings.Contains(cfg.Project.CallbackPrefix, ":") {
+		return fmt.Errorf("project.callback_prefix must not contain ':'")
 	}
 	if len(cfg.HandlerRefs) == 0 {
 		return fmt.Errorf("handler_refs must contain at least one handler")
@@ -50,9 +56,13 @@ func (cfg *Config) Validate() error {
 	}
 
 	entryRoutes := 0
+	entryCommands := make(map[string]string)
 	for name, route := range cfg.Routes {
 		if !routeNamePattern.MatchString(name) {
 			return fmt.Errorf("routes.%s must use snake_case lower-case names", name)
+		}
+		if len(callbackData(cfg, name)) > maxCallbackDataLen {
+			return fmt.Errorf("routes.%s callback_data exceeds Telegram limit of %d bytes", name, maxCallbackDataLen)
 		}
 		if route.Handler == "" {
 			return fmt.Errorf("routes.%s.handler is required", name)
@@ -68,6 +78,13 @@ func (cfg *Config) Validate() error {
 			if strings.HasPrefix(route.Entry.Command, "/") {
 				return fmt.Errorf("routes.%s.entry.command must not start with /", name)
 			}
+			if !commandPattern.MatchString(route.Entry.Command) {
+				return fmt.Errorf("routes.%s.entry.command must match %s", name, commandPattern.String())
+			}
+			if previous, exists := entryCommands[route.Entry.Command]; exists {
+				return fmt.Errorf("routes.%s.entry.command duplicates routes.%s.entry.command %q", name, previous, route.Entry.Command)
+			}
+			entryCommands[route.Entry.Command] = name
 		}
 		if route.BackTo != "" {
 			if _, ok := cfg.Routes[route.BackTo]; !ok {

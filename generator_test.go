@@ -65,3 +65,43 @@ func TestValidateUnknownRoute(t *testing.T) {
 		t.Fatal("expected validation error")
 	}
 }
+
+func TestValidateDuplicateEntryCommand(t *testing.T) {
+	cfg, err := LoadFile("demo.yml")
+	if err != nil {
+		t.Fatalf("load demo.yml: %v", err)
+	}
+	admin := cfg.Routes["admin"]
+	admin.Entry = &EntryConfig{Command: "start"}
+	cfg.Routes["admin"] = admin
+
+	if err := cfg.Validate(); err == nil {
+		t.Fatal("expected duplicate command validation error")
+	}
+}
+
+func TestValidateTelegramCommandFormat(t *testing.T) {
+	cfg, err := LoadFile("demo.yml")
+	if err != nil {
+		t.Fatalf("load demo.yml: %v", err)
+	}
+	main := cfg.Routes["main"]
+	main.Entry = &EntryConfig{Command: "Start"}
+	cfg.Routes["main"] = main
+
+	if err := cfg.Validate(); err == nil {
+		t.Fatal("expected command format validation error")
+	}
+}
+
+func TestValidateCallbackDataLimit(t *testing.T) {
+	cfg, err := LoadFile("demo.yml")
+	if err != nil {
+		t.Fatalf("load demo.yml: %v", err)
+	}
+	cfg.Project.CallbackPrefix = strings.Repeat("x", 60)
+
+	if err := cfg.Validate(); err == nil {
+		t.Fatal("expected callback_data length validation error")
+	}
+}

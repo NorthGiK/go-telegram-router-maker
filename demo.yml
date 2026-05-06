@@ -7,6 +7,8 @@ project:
   # Directory where register.go and route files will be written.
   output_dir: src/telegram/handlers
   # Prefix used for Telegram callback_data values: route:<name>:...
+  # Keep it short: callback_data is limited to 64 bytes by Telegram.
+  # ':' is reserved as the separator between prefix, route name, and payload.
   callback_prefix: route
 
 # Developer-owned handlers. Every function must match bot.HandlerFunc:
@@ -31,7 +33,8 @@ routes:
   main:
     handler: main
     message: Main menu
-    # Registers /start.
+    # Registers /start. Telegram bot commands are 1-32 lowercase characters,
+    # digits, or underscores; write them here without the leading slash.
     entry:
       command: start
     buttons:
